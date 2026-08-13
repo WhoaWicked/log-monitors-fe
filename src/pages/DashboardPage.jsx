@@ -8,14 +8,29 @@ function DashboardPage({ token }) {
     const [logs, setLogs] = useState([]);
     const [total, setTotal] = useState(0);
     const alert = useWebSocket(token);
+    const [page, setPage] = useState(1);
+    const [serviceFilter, setServiceFilter] = useState('');
+    const [levelFilter, setLevelFilter] = useState('');
+    const limit = 20;
     useEffect(() => {
         const fetchLogs = async () => {
-            const result = await getLogs(token);
+            const offset = (page - 1) * limit
+            const result = await getLogs(token, { limit, offset, service: serviceFilter, level: levelFilter });
             setLogs(result.data)
             setTotal(result.total)
         }
         fetchLogs()
-    }, [token, alert])
+    }, [token, alert, page, serviceFilter, levelFilter])
+
+    const handleServiceChange = (value) => {
+        setServiceFilter(value);
+        setPage(1);
+    }
+
+    const handleLevelChange = (value) => {
+        setLevelFilter(value);
+        setPage(1);
+    }
 
     return (
         <div className="space-y-6">
