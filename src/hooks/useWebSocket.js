@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-export function useWebSocket(token) {
+export function useWebSocket(token, onAuthError) {
     const [lastMessage, setLastMessage] = useState(null);
     useEffect(() => {
         if (!token) return
@@ -13,10 +13,15 @@ export function useWebSocket(token) {
         ws.onerror = (err) => {
             console.log('Websocket error:', err)
         }
+        ws.onclose = (event) => {
+            if (event.code === 1008) {
+                onAuthError?.()
+            }
+        }
         return () => {
             ws.close();
         }
-    }, [token])
+    }, [token, onAuthError])
     return lastMessage
 }
 

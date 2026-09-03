@@ -8,7 +8,9 @@ export async function getLogs(token, { limit = 20, offset = 0, service = '', lev
     });
     const data = await response.json();
     if (!response.ok) {
-        throw new Error(data.error || 'fetch logs failed');
+        const error = new Error(data.error || 'fetch logs failed');
+        error.status = response.status;
+        throw error;
     }
     return data;
 }

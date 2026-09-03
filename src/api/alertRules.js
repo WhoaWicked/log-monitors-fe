@@ -4,7 +4,9 @@ export async function getAlertRules(token) {
     });
     const data = await response.json();
     if (!response.ok) {
-        throw new Error(data.error || 'fetch rules failed')
+        const error = new Error(data.error || 'fetch rules failed')
+        error.status = response.status;
+        throw error;
     }
     return data;
 }
@@ -21,7 +23,9 @@ export async function createAlertRule(token, ruleData) {
     });
     const data = await response.json();
     if (!response.ok) {
-        throw new Error(data.error || 'create rule failed')
+        const error = new Error(data.error || 'create rule failed')
+        error.status = response.status;
+        throw error;
     }
     return data
 }

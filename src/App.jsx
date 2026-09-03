@@ -16,16 +16,24 @@ function ProtectedRoute({ token, children }) {
 
 function App() {
   const [token, setToken] = useState(() => localStorage.getItem('token'));
+  const [sessionExpired, setSessionExpired] = useState(false);
   const { theme, setTheme } = useTheme();
 
   const handleLoginSuccess = (newToken) => {
     localStorage.setItem('token', newToken);
     setToken(newToken)
+    setSessionExpired(false)
   }
 
   const handleLogout = () => {
     localStorage.removeItem('token')
     setToken(null)
+  }
+
+  const handleAuthError = () => {
+    localStorage.removeItem('token')
+    setToken(null)
+    setSessionExpired(true)
   }
 
   return (
@@ -41,20 +49,20 @@ function App() {
           <Routes>
             <Route
               path='/login'
-              element={token ? <Navigate to="/dashboard" /> : <LoginPage onLoginSuccess={handleLoginSuccess} />}
+              element={token ? <Navigate to="/dashboard" /> : <LoginPage onLoginSuccess={handleLoginSuccess} sessionExpired={sessionExpired} />}
             />
             <Route
               path='/dashboard'
               element={
                 <ProtectedRoute token={token}>
-                  <DashboardPage token={token} />
+                  <DashboardPage token={token} onAuthError={handleAuthError} />
                 </ProtectedRoute>
               } />
             <Route
               path='/alert-rules'
               element={
                 <ProtectedRoute token={token}>
-                  <AlertRulesPage token={token} />
+                  <AlertRulesPage token={token} onAuthError={handleAuthError} />
                 </ProtectedRoute>
               } />
             <Route path="*" element={<Navigate to={token ? '/dashboard' : '/login'} />} />

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { login } from "../api/auth";
 
-export default function LoginPage({ onLoginSuccess }) {
+export default function LoginPage({ onLoginSuccess, sessionExpired }) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const handleSubmit = async (e) => {
@@ -22,6 +22,11 @@ export default function LoginPage({ onLoginSuccess }) {
                 <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
                     Log in
                 </h1>
+                {sessionExpired && (
+                    <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                        Your session has expired. Please log in again.
+                    </p>
+                )}
                 <div className="space-y-1">
                     <label htmlFor="email" className="block text-sm font-medium text-slate-600 dark:text-slate-300">
                         Email

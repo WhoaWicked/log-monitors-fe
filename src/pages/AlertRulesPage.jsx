@@ -5,7 +5,7 @@ import { getSeverityStyles } from "../lib/severity";
 const inputClasses =
     "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
 
-function AlertRulesPage({ token }) {
+function AlertRulesPage({ token, onAuthError }) {
     const [rules, setRules] = useState([]);
     const [service, setService] = useState('');
     const [level, setLevel] = useState('');
@@ -14,11 +14,17 @@ function AlertRulesPage({ token }) {
 
     useEffect(() => {
         const fetchAlertRules = async () => {
-            const result = await getAlertRules(token);
-            setRules(result.data);
+            try {
+                const result = await getAlertRules(token);
+                setRules(result.data);
+            } catch (err) {
+                if (err.status === 401) {
+                    onAuthError?.()
+                }
+            }
         }
         fetchAlertRules();
-    }, [token])
+    }, [token, onAuthError])
 
     const handleSubmit = async (e) => {
         e.preventDefault()
@@ -34,6 +40,10 @@ function AlertRulesPage({ token }) {
             const result = await getAlertRules(token); // ดึง list ใหม่
             setRules(result.data);
         } catch (err) {
+            if (err.status === 401) {
+                onAuthError?.()
+                return
+            }
             alert(err.message);
         }
     }

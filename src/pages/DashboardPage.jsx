@@ -11,10 +11,10 @@ const inputClasses =
 const paginationButtonClasses =
     "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus:ring-offset-slate-900 dark:disabled:hover:bg-slate-800"
 
-function DashboardPage({ token }) {
+function DashboardPage({ token, onAuthError }) {
     const [logs, setLogs] = useState([]);
     const [total, setTotal] = useState(0);
-    const alert = useWebSocket(token);
+    const alert = useWebSocket(token, onAuthError);
     const [page, setPage] = useState(1);
     const [serviceInput, setServiceInput] = useState('');
     const [levelFilter, setLevelFilter] = useState('');
@@ -23,18 +23,25 @@ function DashboardPage({ token }) {
     useEffect(() => {
         let cancelled = false;
         const fetchLogs = async () => {
-            const offset = (page - 1) * limit
-            const result = await getLogs(token, { limit, offset, service: debouncedService.trim(), level: levelFilter });
-     
-            if (cancelled) return;
-            setLogs(result.data)
-            setTotal(result.total)
+            try {
+                const offset = (page - 1) * limit
+                const result = await getLogs(token, { limit, offset, service: debouncedService.trim(), level: levelFilter });
+
+                if (cancelled) return;
+                setLogs(result.data)
+                setTotal(result.total)
+            } catch (err) {
+                if (cancelled) return;
+                if (err.status === 401) {
+                    onAuthError?.()
+                }
+            }
         }
         fetchLogs()
         return () => {
             cancelled = true;
         }
-    }, [token, alert, page, debouncedService, levelFilter])
+    }, [token, alert, page, debouncedService, levelFilter, onAuthError])
 
     const handleServiceChange = (value) => {
         setServiceInput(value);
