@@ -1,5 +1,6 @@
+import { API_URL } from '../config'
 export async function login(email, password) {
-  const response = await fetch('http://localhost:3000/login', {
+  const response = await fetch(`${API_URL}/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),

@@ -1,5 +1,6 @@
+import { API_URL } from '../config'
 export async function getAlertRules(token) {
-    const response = await fetch('http://localhost:3000/alert-rules', {
+    const response = await fetch(`${API_URL}/alert-rules`, {
         headers: { Authorization: `Bearer ${token}` }
     });
     const data = await response.json();
@@ -13,7 +14,7 @@ export async function getAlertRules(token) {
 
 export async function createAlertRule(token, ruleData) {
     const { service, level, threshold, window_seconds } = ruleData;
-    const response = await fetch('http://localhost:3000/alert-rules', {
+    const response = await fetch(`${API_URL}/alert-rules`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-
+import { WS_URL } from '../config'
 export function useWebSocket(token, onAuthError) {
     const [lastMessage, setLastMessage] = useState(null);
     useEffect(() => {
         if (!token) return
-        let path = `ws://localhost:3000/ws?token=${token}`
+        let path = `${WS_URL}/ws?token=${token}`
         const ws = new WebSocket(path);
         ws.onmessage = (event) => {
             const data = JSON.parse(event.data);
