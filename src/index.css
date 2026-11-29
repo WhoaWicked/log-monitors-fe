@@ -17,11 +17,67 @@
   --color-brand-800: #6b21a8;
   --color-brand-900: #581c87;
   --color-brand-950: #3b0764;
+
+  --animate-banner-in: banner-in 300ms ease-out;
+  /* Two soft flashes, starting once the banner has slid into place */
+  --animate-banner-flash: banner-flash 500ms ease-in-out 300ms 2;
+  --animate-row-in: row-in 1.5s ease-out;
+  --animate-live-pulse: live-pulse 2s ease-out infinite;
+
+  /* A soft halo around the Live dot: grows and fades, then rests briefly */
+  @keyframes live-pulse {
+    0% {
+      opacity: 0.5;
+      transform: scale(1);
+    }
+    70%,
+    100% {
+      opacity: 0;
+      transform: scale(2.25);
+    }
+  }
+
+  @keyframes banner-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.75rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes banner-flash {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  /* No final background-color: the highlight fades into the row's own (or hover) color */
+  @keyframes row-in {
+    0% {
+      opacity: 0;
+      background-color: var(--row-highlight);
+    }
+    20% {
+      opacity: 1;
+      background-color: var(--row-highlight);
+    }
+    100% {
+      opacity: 1;
+    }
+  }
 }
 
 :root {
   /* Follow the app theme (not the OS) so native controls match the chosen mode */
   color-scheme: light;
+  --row-highlight: var(--color-brand-100);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -30,6 +86,7 @@
 
 .dark {
   color-scheme: dark;
+  --row-highlight: color-mix(in srgb, var(--color-brand-500) 22%, transparent);
 }
 
 body {
@@ -42,19 +99,4 @@ body {
   button:not(:disabled) {
     cursor: pointer;
   }
-}
-
-@keyframes banner-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-banner-in {
-  animation: banner-in 250ms ease-out;
 }

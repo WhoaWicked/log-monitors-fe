@@ -5,7 +5,10 @@ import { useDebounce } from "../hooks/useDebounce";
 import { useThrottle } from "../hooks/useThrottle";
 import { useDashboardStats } from "../hooks/useDashboardStats";
 import { useNow } from "../hooks/useNow";
+import { useNewRows } from "../hooks/useNewRows";
 import AlertBanner from "../components/AlertBanner";
+import ConnectionStatus from "../components/ConnectionStatus";
+import HeaderSlot from "../components/HeaderSlot";
 import RelativeTime from "../components/RelativeTime";
 import SummaryCards from "../components/SummaryCards";
 import EmptyState from "../components/EmptyState";
@@ -30,7 +33,7 @@ function DashboardPage({ token, onAuthError }) {
     const [logs, setLogs] = useState([]);
     const [total, setTotal] = useState(0);
     const [loadedQuery, setLoadedQuery] = useState(null);
-    const alert = useWebSocket(token, onAuthError);
+    const { lastMessage: alert, status: connectionStatus } = useWebSocket(token, onAuthError);
     // Alerts can arrive once per log during an incident, so limit stat refreshes
     const stats = useDashboardStats(token, useThrottle(alert, 2000), onAuthError);
     const [page, setPage] = useState(1);
@@ -38,6 +41,7 @@ function DashboardPage({ token, onAuthError }) {
     const [levelFilter, setLevelFilter] = useState('');
     const debouncedService = useDebounce(serviceInput, 300);
     const now = useNow(15000);
+    const { newRowIds, trackRows, clearNewRow } = useNewRows();
     const limit = 20;
     useEffect(() => {
         let cancelled = false;
@@ -47,6 +51,7 @@ function DashboardPage({ token, onAuthError }) {
                 const result = await getLogs(token, { limit, offset, service: debouncedService.trim(), level: levelFilter });
 
                 if (cancelled) return;
+                trackRows(result.data, getQueryKey(page, debouncedService, levelFilter))
                 setLogs(result.data)
                 setTotal(result.total)
             } catch (err) {
@@ -61,7 +66,7 @@ function DashboardPage({ token, onAuthError }) {
         return () => {
             cancelled = true;
         }
-    }, [token, alert, page, debouncedService, levelFilter, onAuthError])
+    }, [token, alert, page, debouncedService, levelFilter, onAuthError, trackRows])
 
     const handleServiceChange = (value) => {
         setServiceInput(value);
@@ -85,6 +90,10 @@ function DashboardPage({ token, onAuthError }) {
 
     return (
         <div className="space-y-6">
+            <HeaderSlot>
+                <ConnectionStatus status={connectionStatus} />
+            </HeaderSlot>
+
             <PageHeader title="Dashboard" description="Recent logs and live alerts from your services." />
 
             <AlertBanner alert={alert} />
@@ -174,7 +183,10 @@ function DashboardPage({ token, onAuthError }) {
                         {logs.map((log) => (
                             <li
                                 key={log.id}
-                                className={`grid gap-y-1.5 py-2.5 text-sm transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50 ${columnClasses}`}
+                                onAnimationEnd={(e) => {
+                                    if (e.target === e.currentTarget) clearNewRow(log.id)
+                                }}
+                                className={`grid gap-y-1.5 py-2.5 text-sm transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50 ${columnClasses} ${newRowIds.has(log.id) ? 'animate-row-in motion-reduce:animate-none' : ''}`}
                             >
                                 <span>
                                     <LevelBadge level={log.level} />
