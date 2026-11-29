@@ -3,17 +3,27 @@ import { getLogs } from "../api/logs";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { useDebounce } from "../hooks/useDebounce";
 import AlertBanner from "../components/AlertBanner";
-import { getSeverityStyles } from "../lib/severity";
+import EmptyState from "../components/EmptyState";
+import LevelBadge from "../components/LevelBadge";
+import PageHeader from "../components/PageHeader";
+import Skeleton from "../components/Skeleton";
+import Spinner from "../components/Spinner";
+import { cardClasses, inputClasses, secondaryButtonClasses } from "../lib/ui";
 
-const inputClasses =
-    "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+// Shared by the column header, skeleton rows and log rows so they stay aligned
+const columnClasses =
+    "grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 px-4 sm:grid-cols-[5.5rem_10rem_minmax(0,1fr)]"
 
-const paginationButtonClasses =
-    "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus:ring-offset-slate-900 dark:disabled:hover:bg-slate-800"
+const dividerClasses = "border-zinc-200 dark:border-zinc-800"
+
+// Identifies what the user asked to see, so loading shows on page/filter
+// changes but not on background refetches triggered by WebSocket messages
+const getQueryKey = (page, service, level) => JSON.stringify([page, service.trim(), level])
 
 function DashboardPage({ token, onAuthError }) {
     const [logs, setLogs] = useState([]);
     const [total, setTotal] = useState(0);
+    const [loadedQuery, setLoadedQuery] = useState(null);
     const alert = useWebSocket(token, onAuthError);
     const [page, setPage] = useState(1);
     const [serviceInput, setServiceInput] = useState('');
@@ -36,6 +46,7 @@ function DashboardPage({ token, onAuthError }) {
                     onAuthError?.()
                 }
             }
+            setLoadedQuery(getQueryKey(page, debouncedService, levelFilter))
         }
         fetchLogs()
         return () => {
@@ -53,78 +64,176 @@ function DashboardPage({ token, onAuthError }) {
         setPage(1);
     }
 
+    const clearFilters = () => {
+        handleServiceChange('');
+        handleLevelChange('');
+    }
+
+    const isLoading = loadedQuery !== getQueryKey(page, debouncedService, levelFilter);
+    const hasFilters = debouncedService.trim() !== '' || levelFilter !== '';
+    const showSkeleton = isLoading && logs.length === 0;
+    const showEmpty = !isLoading && logs.length === 0;
+
     return (
         <div className="space-y-6">
-            <div className="flex items-baseline justify-between">
-                <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Dashboard</h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Total logs: {total}</p>
-            </div>
+            <PageHeader title="Dashboard" description="Recent logs and live alerts from your services.">
+                <dl className={`${cardClasses} min-w-32 px-4 py-2`}>
+                    <dt className="text-xs text-zinc-500 dark:text-zinc-400">Total logs</dt>
+                    <dd className="text-xl font-semibold tabular-nums">
+                        {loadedQuery === null ? <Skeleton className="my-1.5 w-12" /> : total}
+                    </dd>
+                </dl>
+            </PageHeader>
 
             <AlertBanner alert={alert} />
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <input
-                    type="text"
-                    value={serviceInput}
-                    onChange={(e) => handleServiceChange(e.target.value)}
-                    placeholder="Search by service..."
-                    className={`${inputClasses} sm:max-w-xs`}
-                />
-                <select
-                    value={levelFilter}
-                    onChange={(e) => handleLevelChange(e.target.value)}
-                    className={`${inputClasses} sm:max-w-40`}
-                >
-                    <option value="">All levels</option>
-                    <option value="error">error</option>
-                    <option value="warn">warn</option>
-                    <option value="info">info</option>
-                    <option value="debug">debug</option>
-                </select>
-            </div>
+            <div className={`${cardClasses} overflow-hidden`}>
+                <div className={`flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center ${dividerClasses}`}>
+                    <div className="relative sm:w-72">
+                        <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400"
+                        >
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m20 20-3.5-3.5" />
+                        </svg>
+                        <input
+                            type="text"
+                            aria-label="Search by service"
+                            value={serviceInput}
+                            onChange={(e) => handleServiceChange(e.target.value)}
+                            placeholder="Search by service..."
+                            className={`${inputClasses} pl-9`}
+                        />
+                    </div>
+                    <div className="relative sm:w-40">
+                        <select
+                            aria-label="Filter by level"
+                            value={levelFilter}
+                            onChange={(e) => handleLevelChange(e.target.value)}
+                            className={`${inputClasses} cursor-pointer appearance-none pr-9`}
+                        >
+                            <option value="">All levels</option>
+                            <option value="error">error</option>
+                            <option value="warn">warn</option>
+                            <option value="info">info</option>
+                            <option value="debug">debug</option>
+                        </select>
+                        <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-zinc-400"
+                        >
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </div>
+                    <div role="status" className="flex items-center gap-2 text-xs text-zinc-500 empty:hidden sm:ml-auto dark:text-zinc-400">
+                        {isLoading && (
+                            <>
+                                <Spinner className="size-3.5 text-brand-500" />
+                                Loading logs…
+                            </>
+                        )}
+                    </div>
+                </div>
 
-            <ul className="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950">
-                {logs.length === 0 && (
-                    <li className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-                        No logs match the current filters.
-                    </li>
+                {!showEmpty && (
+                    <div
+                        aria-hidden="true"
+                        className={`hidden border-b bg-zinc-50 py-2 text-xs font-medium text-zinc-500 sm:grid dark:bg-zinc-900 dark:text-zinc-400 ${columnClasses} ${dividerClasses}`}
+                    >
+                        <span>Level</span>
+                        <span>Service</span>
+                        <span>Message</span>
+                    </div>
                 )}
-                {logs.map((log) => (
-                    <li key={log.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                        <span className="w-28 shrink-0 truncate text-slate-500 dark:text-slate-400">
-                            {log.service}
-                        </span>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${getSeverityStyles(log.level).badge}`}>
-                            {log.level}
-                        </span>
-                        <span className="truncate font-mono text-slate-700 dark:text-slate-300">
-                            {log.message}
-                        </span>
-                    </li>
-                ))}
-            </ul>
 
-            <div className="flex items-center justify-between">
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                    Page {page} of {Math.max(1, Math.ceil(total / limit))}
-                </p>
-                <div className="flex gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setPage((p) => p - 1)}
-                        disabled={page <= 1}
-                        className={paginationButtonClasses}
+                {showSkeleton && (
+                    <div aria-hidden="true" className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+                        {Array.from({ length: 8 }, (_, index) => (
+                            <div key={index} className={`grid gap-y-2 py-3 ${columnClasses}`}>
+                                <Skeleton className="w-14" />
+                                <Skeleton className="w-24" />
+                                <Skeleton className="col-span-2 w-3/4 sm:col-span-1" />
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {showEmpty && (
+                    <EmptyState
+                        title={hasFilters ? 'No matching logs' : 'No logs yet'}
+                        description={hasFilters
+                            ? 'No logs match the current filters.'
+                            : 'Logs will appear here once your services send them.'}
                     >
-                        Previous
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setPage((p) => p + 1)}
-                        disabled={page * limit >= total}
-                        className={paginationButtonClasses}
+                        {hasFilters && (
+                            <button type="button" onClick={clearFilters} className={secondaryButtonClasses}>
+                                Clear filters
+                            </button>
+                        )}
+                    </EmptyState>
+                )}
+
+                {logs.length > 0 && (
+                    <ul
+                        aria-busy={isLoading}
+                        className={`divide-y divide-zinc-100 transition-opacity dark:divide-zinc-800/70 ${isLoading ? 'opacity-50' : ''}`}
                     >
-                        Next
-                    </button>
+                        {logs.map((log) => (
+                            <li
+                                key={log.id}
+                                className={`grid gap-y-1.5 py-2.5 text-sm transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50 ${columnClasses}`}
+                            >
+                                <span>
+                                    <LevelBadge level={log.level} />
+                                </span>
+                                <span className="truncate font-medium text-zinc-700 dark:text-zinc-300">
+                                    {log.service}
+                                </span>
+                                <span
+                                    title={log.message}
+                                    className="col-span-2 font-mono text-[13px] wrap-break-word text-zinc-600 sm:col-span-1 sm:truncate dark:text-zinc-400"
+                                >
+                                    {log.message}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                <div className={`flex items-center justify-between gap-3 border-t px-4 py-3 ${dividerClasses}`}>
+                    <p className="text-sm text-zinc-500 tabular-nums dark:text-zinc-400">
+                        Page {page} of {Math.max(1, Math.ceil(total / limit))}
+                    </p>
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setPage((p) => p - 1)}
+                            disabled={page <= 1}
+                            className={secondaryButtonClasses}
+                        >
+                            Previous
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setPage((p) => p + 1)}
+                            disabled={page * limit >= total}
+                            className={secondaryButtonClasses}
+                        >
+                            Next
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
