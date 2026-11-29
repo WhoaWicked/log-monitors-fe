@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import EmptyState from './EmptyState';
-import { formatClock } from '../lib/logStats';
+import RangeSelector from './RangeSelector';
+import { STATS_RANGES, describeBucket, formatBucket, formatClock, getClockTicks } from '../lib/logStats';
 import { LEVELS, getSeverityStyles } from '../lib/severity';
 import { cardClasses } from '../lib/ui';
 
@@ -39,13 +40,13 @@ function Segment({ x, y, width, height, point, level }) {
   );
 }
 
-function ChartTooltip({ active, payload }) {
+function ChartTooltip({ active, payload, bucketMinutes }) {
   if (!active || !payload?.length) return null;
   const point = payload[0].payload;
 
   return (
     <div className="min-w-32 rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs shadow-md dark:border-zinc-700 dark:bg-zinc-900">
-      <p className="mb-1.5 font-medium text-zinc-500 dark:text-zinc-400">{formatClock(point.time)}</p>
+      <p className="mb-1.5 font-medium text-zinc-500 dark:text-zinc-400">{formatBucket(point.time, bucketMinutes)}</p>
       <ul className="space-y-1">
         {LEVELS.map((level) => (
           <li key={level} className="flex items-center gap-2">
@@ -76,11 +77,11 @@ function ChartSkeleton() {
 }
 
 // The same numbers for screen readers, without needing the tooltip
-function DataTable({ series }) {
+function DataTable({ series, bucketMinutes }) {
   return (
     <div className="sr-only">
       <table>
-        <caption>Log count per minute and level</caption>
+        <caption>Log count per {describeBucket(bucketMinutes)} and level</caption>
         <thead>
           <tr>
             <th scope="col">Time</th>
@@ -92,7 +93,7 @@ function DataTable({ series }) {
         <tbody>
           {series.filter(hasLogs).map((point) => (
             <tr key={point.time}>
-              <th scope="row">{formatClock(point.time)}</th>
+              <th scope="row">{formatBucket(point.time, bucketMinutes)}</th>
               {LEVELS.map((level) => (
                 <td key={level}>{point[level]}</td>
               ))}
@@ -104,7 +105,7 @@ function DataTable({ series }) {
   );
 }
 
-function ChartBody({ series, failed, minutes }) {
+function ChartBody({ series, failed, range }) {
   if (series === null) {
     if (!failed) return <ChartSkeleton />;
     return (
@@ -118,7 +119,7 @@ function ChartBody({ series, failed, minutes }) {
   if (!series.some(hasLogs)) {
     return (
       <EmptyState
-        title={`No logs in the last ${minutes} minutes`}
+        title={`No logs in the last ${range.period}`}
         description="Activity will be charted here."
       />
     );
@@ -131,8 +132,10 @@ function ChartBody({ series, failed, minutes }) {
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="time"
+            ticks={getClockTicks(series, range.tickMinutes)}
             tickFormatter={formatClock}
-            interval="preserveStartEnd"
+            // On narrow screens, thins labels evenly instead of letting them collide
+            interval="equidistantPreserveStart"
             minTickGap={24}
             tickMargin={8}
             tick={axisTick}
@@ -140,7 +143,7 @@ function ChartBody({ series, failed, minutes }) {
             axisLine={false}
           />
           <YAxis allowDecimals={false} width="auto" tick={axisTick} tickLine={false} axisLine={false} />
-          <Tooltip content={ChartTooltip} isAnimationActive={false} />
+          <Tooltip content={<ChartTooltip bucketMinutes={range.bucketMinutes} />} isAnimationActive={false} />
           {LEVELS.map((level) => (
             // No bar animation: the chart refetches often and should stay still
             <Bar
@@ -156,21 +159,25 @@ function ChartBody({ series, failed, minutes }) {
           ))}
         </BarChart>
       </ResponsiveContainer>
-      <DataTable series={series} />
+      <DataTable series={series} bucketMinutes={range.bucketMinutes} />
     </>
   );
 }
 
-function LogsOverTimeChart({ series, failed, minutes }) {
+function LogsOverTimeChart({ series, failed, range, onRangeChange }) {
   return (
     <section aria-labelledby="logs-over-time-title" className={`${cardClasses} p-4`}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div>
-          <h2 id="logs-over-time-title" className="text-sm font-semibold text-zinc-900 dark:text-white">
-            Logs over time
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Per minute, last {minutes} minutes</p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="logs-over-time-title" className="text-sm font-semibold text-zinc-900 dark:text-white">
+          Logs over time
+        </h2>
+        <RangeSelector ranges={STATS_RANGES} value={range} onChange={onRangeChange} />
+      </div>
+      {/* Stacked on narrow screens so the card keeps one height whatever the subtitle says */}
+      <div className="mt-1 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          Per {describeBucket(range.bucketMinutes)}, last {range.period}
+        </p>
         <ul aria-label="Levels" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
           {LEVELS.map((level) => (
             <li key={level} className="flex items-center gap-1.5">
@@ -182,7 +189,7 @@ function LogsOverTimeChart({ series, failed, minutes }) {
       </div>
 
       <div className={`mt-4 h-60 ${chartThemeClasses}`}>
-        <ChartBody series={series} failed={failed} minutes={minutes} />
+        <ChartBody series={series} failed={failed} range={range} />
       </div>
     </section>
   );
