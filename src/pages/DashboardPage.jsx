@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getLogs } from "../api/logs";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { useDebounce } from "../hooks/useDebounce";
@@ -11,6 +11,7 @@ import LogsOverTimeChart from "../components/LogsOverTimeChart";
 import { DEFAULT_STATS_RANGE } from "../lib/logStats";
 import AlertBanner from "../components/AlertBanner";
 import ConnectionStatus from "../components/ConnectionStatus";
+import DemoTools from "../components/DemoTools";
 import HeaderSlot from "../components/HeaderSlot";
 import RelativeTime from "../components/RelativeTime";
 import SummaryCards from "../components/SummaryCards";
@@ -37,8 +38,12 @@ function DashboardPage({ token, onAuthError }) {
     const [total, setTotal] = useState(0);
     const [loadedQuery, setLoadedQuery] = useState(null);
     const { lastMessage: alert, status: connectionStatus } = useWebSocket(token, onAuthError);
+    // A new key means "fetch fresh data": an alert arrived, or the demo tools asked for it
+    const [refreshRequests, setRefreshRequests] = useState(0);
+    const refreshKey = useMemo(() => ({ alert, refreshRequests }), [alert, refreshRequests]);
+    const requestRefresh = useCallback(() => setRefreshRequests((count) => count + 1), []);
     // Alerts can arrive once per log during an incident, so limit stat refreshes
-    const statsRefreshKey = useThrottle(alert, 2000);
+    const statsRefreshKey = useThrottle(refreshKey, 2000);
     const stats = useDashboardStats(token, statsRefreshKey, onAuthError);
     const [chartRange, setChartRange] = useState(DEFAULT_STATS_RANGE);
     const logStats = useLogStats(token, chartRange, statsRefreshKey, onAuthError);
@@ -72,7 +77,7 @@ function DashboardPage({ token, onAuthError }) {
         return () => {
             cancelled = true;
         }
-    }, [token, alert, page, debouncedService, levelFilter, onAuthError, trackRows])
+    }, [token, refreshKey, page, debouncedService, levelFilter, onAuthError, trackRows])
 
     const handleServiceChange = (value) => {
         setServiceInput(value);
@@ -108,6 +113,11 @@ function DashboardPage({ token, onAuthError }) {
             </HeaderSlot>
 
             <PageHeader title="Dashboard" description="Recent logs and live alerts from your services." />
+
+            {/* Development builds only: Vite drops this from production */}
+            {import.meta.env.DEV && (
+                <DemoTools token={token} onAuthError={onAuthError} onSent={requestRefresh} />
+            )}
 
             <AlertBanner alert={alert} />
 
