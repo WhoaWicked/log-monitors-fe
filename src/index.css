@@ -20,7 +20,8 @@
 }
 
 :root {
-  color-scheme: light dark;
+  /* Follow the app theme (not the OS) so native controls match the chosen mode */
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

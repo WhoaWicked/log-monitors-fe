@@ -5,6 +5,7 @@ import AlertRulesPage from './pages/AlertRulesPage';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import NavBar from './components/NavBar';
 import ThemeToggle from './components/ThemeToggle';
+import Logo from './components/Logo';
 import { useTheme } from './hooks/useTheme';
 
 function ProtectedRoute({ token, children }) {
@@ -38,11 +39,17 @@ function App() {
 
   return (
     <BrowserRouter>
-      <div className="flex min-h-svh flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-        <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-          <NavBar token={token} onLogout={handleLogout} />
-          <div className="ml-auto">
-            <ThemeToggle theme={theme} onChange={setTheme} />
+      <div className="flex min-h-svh flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+        <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/80 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80">
+          <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 px-4 sm:gap-6">
+            <div className="hidden items-center gap-2 min-[420px]:flex">
+              <Logo />
+              <span className="hidden text-sm font-semibold tracking-tight sm:inline">Log Monitor</span>
+            </div>
+            <NavBar token={token} onLogout={handleLogout} />
+            <div className="ml-auto">
+              <ThemeToggle theme={theme} onChange={setTheme} />
+            </div>
           </div>
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
