@@ -25,7 +25,7 @@ function LevelFilter({ value, onChange }) {
             onClick={() => {
               if (!active) onChange(level);
             }}
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium ring-1 transition-colors ring-inset focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+            className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium ring-1 transition-colors ring-inset focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
               active ? activeClasses : inactiveClasses
             }`}
           >
