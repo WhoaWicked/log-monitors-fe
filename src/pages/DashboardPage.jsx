@@ -10,6 +10,7 @@ import RelativeTime from "../components/RelativeTime";
 import SummaryCards from "../components/SummaryCards";
 import EmptyState from "../components/EmptyState";
 import LevelBadge from "../components/LevelBadge";
+import LevelFilter from "../components/LevelFilter";
 import PageHeader from "../components/PageHeader";
 import Skeleton from "../components/Skeleton";
 import Spinner from "../components/Spinner";
@@ -91,7 +92,7 @@ function DashboardPage({ token, onAuthError }) {
             <SummaryCards stats={stats} />
 
             <div className={`${cardClasses} overflow-hidden`}>
-                <div className={`flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center ${dividerClasses}`}>
+                <div className={`flex flex-col gap-2 border-b p-3 sm:flex-row sm:flex-wrap sm:items-center ${dividerClasses}`}>
                     <div className="relative sm:w-72">
                         <svg
                             aria-hidden="true"
@@ -114,32 +115,7 @@ function DashboardPage({ token, onAuthError }) {
                             className={`${inputClasses} pl-9`}
                         />
                     </div>
-                    <div className="relative sm:w-40">
-                        <select
-                            aria-label="Filter by level"
-                            value={levelFilter}
-                            onChange={(e) => handleLevelChange(e.target.value)}
-                            className={`${inputClasses} cursor-pointer appearance-none pr-9`}
-                        >
-                            <option value="">All levels</option>
-                            <option value="error">error</option>
-                            <option value="warn">warn</option>
-                            <option value="info">info</option>
-                            <option value="debug">debug</option>
-                        </select>
-                        <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-zinc-400"
-                        >
-                            <path d="m6 9 6 6 6-6" />
-                        </svg>
-                    </div>
+                    <LevelFilter value={levelFilter} onChange={handleLevelChange} />
                     <div role="status" className="flex items-center gap-2 text-xs text-zinc-500 empty:hidden sm:ml-auto dark:text-zinc-400">
                         {isLoading && (
                             <>
