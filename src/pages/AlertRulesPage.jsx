@@ -1,12 +1,21 @@
 import { useEffect, useState } from "react"
 import { createAlertRule, getAlertRules } from "../api/alertRules";
-import { getSeverityStyles } from "../lib/severity";
+import EmptyState from "../components/EmptyState";
+import LevelBadge from "../components/LevelBadge";
+import PageHeader from "../components/PageHeader";
+import Skeleton from "../components/Skeleton";
+import Spinner from "../components/Spinner";
+import { cardClasses, inputClasses, labelClasses, primaryButtonClasses } from "../lib/ui";
 
-const inputClasses =
-    "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+// Tighter side padding on small screens so all four columns fit without scrolling
+const cellPaddingClasses = "px-2 first:pl-4 sm:px-4"
+const headerCellClasses = `${cellPaddingClasses} py-2.5 font-medium`
+const cellClasses = `${cellPaddingClasses} py-3`
 
 function AlertRulesPage({ token, onAuthError }) {
     const [rules, setRules] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [service, setService] = useState('');
     const [level, setLevel] = useState('');
     const [threshold, setThreshold] = useState('');
@@ -22,12 +31,14 @@ function AlertRulesPage({ token, onAuthError }) {
                     onAuthError?.()
                 }
             }
+            setIsLoading(false)
         }
         fetchAlertRules();
     }, [token, onAuthError])
 
     const handleSubmit = async (e) => {
         e.preventDefault()
+        setIsSubmitting(true)
         try {
             const ruleData = {
                 service,
@@ -46,78 +57,134 @@ function AlertRulesPage({ token, onAuthError }) {
             }
             alert(err.message);
         }
+        setIsSubmitting(false)
     }
 
+    const showEmpty = !isLoading && rules.length === 0;
+
     return (
-        <div className="space-y-8">
-            <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Alert Rules</h1>
+        <div className="space-y-6">
+            <PageHeader title="Alert Rules" description="Rules that decide when a service triggers an alert." />
 
-            <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400">
-                        <tr>
-                            <th className="px-4 py-2 font-medium">Service</th>
-                            <th className="px-4 py-2 font-medium">Level</th>
-                            <th className="px-4 py-2 font-medium">Threshold</th>
-                            <th className="px-4 py-2 font-medium">Window (s)</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                        {rules.map((rule) => (
-                            <tr key={rule.id} className="bg-white dark:bg-slate-950">
-                                <td className="px-4 py-2 text-slate-700 dark:text-slate-300">{rule.service}</td>
-                                <td className="px-4 py-2">
-                                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${getSeverityStyles(rule.level).badge}`}>
-                                        {rule.level}
-                                    </span>
-                                </td>
-                                <td className="px-4 py-2 text-slate-700 dark:text-slate-300">{rule.threshold}</td>
-                                <td className="px-4 py-2 text-slate-700 dark:text-slate-300">{rule.window_seconds}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className={`${cardClasses} overflow-hidden`}>
+                    {isLoading && (
+                        <p role="status" className="sr-only">
+                            Loading alert rules…
+                        </p>
+                    )}
+
+                    {showEmpty ? (
+                        <EmptyState
+                            title="No alert rules yet"
+                            description="Create your first rule with the New rule form."
+                        />
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table aria-busy={isLoading} className="w-full text-left text-sm">
+                                <thead className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                                    <tr>
+                                        <th className={headerCellClasses}>Service</th>
+                                        <th className={headerCellClasses}>Level</th>
+                                        <th className={headerCellClasses}>Threshold</th>
+                                        <th className={headerCellClasses}>Window (s)</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+                                    {isLoading
+                                        ? Array.from({ length: 4 }, (_, index) => (
+                                            <tr key={index} aria-hidden="true">
+                                                {['w-28', 'w-14', 'w-10', 'w-10'].map((width, column) => (
+                                                    <td key={column} className={`${cellPaddingClasses} py-3.5`}>
+                                                        <Skeleton className={width} />
+                                                    </td>
+                                                ))}
+                                            </tr>
+                                        ))
+                                        : rules.map((rule) => (
+                                            <tr key={rule.id} className="transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                                                <td className={`${cellClasses} font-medium text-zinc-700 dark:text-zinc-300`}>{rule.service}</td>
+                                                <td className={cellClasses}>
+                                                    <LevelBadge level={rule.level} />
+                                                </td>
+                                                <td className={`${cellClasses} text-zinc-600 tabular-nums dark:text-zinc-400`}>{rule.threshold}</td>
+                                                <td className={`${cellClasses} text-zinc-600 tabular-nums dark:text-zinc-400`}>{rule.window_seconds}</td>
+                                            </tr>
+                                        ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+
+                <form onSubmit={handleSubmit} className={`${cardClasses} space-y-4 p-5`}>
+                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">New rule</h2>
+                    <div className="space-y-1.5">
+                        <label htmlFor="rule-service" className={labelClasses}>
+                            Service
+                        </label>
+                        <input
+                            id="rule-service"
+                            type="text"
+                            value={service}
+                            onChange={(e) => setService(e.target.value)}
+                            placeholder="e.g. api-gateway"
+                            className={inputClasses}
+                        />
+                    </div>
+                    <div className="space-y-1.5">
+                        <label htmlFor="rule-level" className={labelClasses}>
+                            Level
+                        </label>
+                        <input
+                            id="rule-level"
+                            type="text"
+                            value={level}
+                            onChange={(e) => setLevel(e.target.value)}
+                            placeholder="e.g. error"
+                            className={inputClasses}
+                        />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                            <label htmlFor="rule-threshold" className={labelClasses}>
+                                Threshold
+                            </label>
+                            <input
+                                id="rule-threshold"
+                                type="text"
+                                inputMode="numeric"
+                                value={threshold}
+                                onChange={(e) => setThreshold(e.target.value)}
+                                placeholder="e.g. 10"
+                                className={inputClasses}
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <label htmlFor="rule-window" className={labelClasses}>
+                                Window (s)
+                            </label>
+                            <input
+                                id="rule-window"
+                                type="text"
+                                inputMode="numeric"
+                                value={windowSeconds}
+                                onChange={(e) => setWindowSeconds(e.target.value)}
+                                placeholder="e.g. 60"
+                                className={inputClasses}
+                            />
+                        </div>
+                    </div>
+                    <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className={`${primaryButtonClasses} w-full`}
+                    >
+                        {isSubmitting && <Spinner />}
+                        {isSubmitting ? 'Creating…' : 'Create rule'}
+                    </button>
+                </form>
             </div>
-
-            <form
-                onSubmit={handleSubmit}
-                className="grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900"
-            >
-                <input
-                    type="text"
-                    value={service}
-                    onChange={(e) => setService(e.target.value)}
-                    placeholder="service"
-                    className={inputClasses}
-                />
-                <input
-                    type="text"
-                    value={level}
-                    onChange={(e) => setLevel(e.target.value)}
-                    placeholder="level"
-                    className={inputClasses}
-                />
-                <input
-                    type="text"
-                    value={threshold}
-                    onChange={(e) => setThreshold(e.target.value)}
-                    placeholder="threshold"
-                    className={inputClasses}
-                />
-                <input
-                    type="text"
-                    value={windowSeconds}
-                    onChange={(e) => setWindowSeconds(e.target.value)}
-                    placeholder="window seconds"
-                    className={inputClasses}
-                />
-                <button
-                    type="submit"
-                    className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 sm:col-span-2 dark:focus:ring-offset-slate-900"
-                >
-                    Create
-                </button>
-            </form>
         </div>
     )
 }
