@@ -15,3 +15,17 @@ export async function getLogs(token, { limit = 20, offset = 0, service = '', lev
     }
     return data;
 }
+
+export async function getLogStats(token, minutes = 60) {
+    const params = new URLSearchParams({ minutes })
+    const response = await fetch(`${API_URL}/logs/stats?${params}`, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await response.json();
+    if (!response.ok) {
+        const error = new Error(data.error || 'fetch log stats failed');
+        error.status = response.status;
+        throw error;
+    }
+    return data;
+}

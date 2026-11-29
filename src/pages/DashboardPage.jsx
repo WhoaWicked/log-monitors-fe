@@ -6,6 +6,8 @@ import { useThrottle } from "../hooks/useThrottle";
 import { useDashboardStats } from "../hooks/useDashboardStats";
 import { useNow } from "../hooks/useNow";
 import { useNewRows } from "../hooks/useNewRows";
+import { useLogStats } from "../hooks/useLogStats";
+import LogsOverTimeChart from "../components/LogsOverTimeChart";
 import AlertBanner from "../components/AlertBanner";
 import ConnectionStatus from "../components/ConnectionStatus";
 import HeaderSlot from "../components/HeaderSlot";
@@ -25,6 +27,8 @@ const columnClasses =
 
 const dividerClasses = "border-zinc-200 dark:border-zinc-800"
 
+const CHART_MINUTES = 60
+
 // Identifies what the user asked to see, so loading shows on page/filter
 // changes but not on background refetches triggered by WebSocket messages
 const getQueryKey = (page, service, level) => JSON.stringify([page, service.trim(), level])
@@ -35,7 +39,9 @@ function DashboardPage({ token, onAuthError }) {
     const [loadedQuery, setLoadedQuery] = useState(null);
     const { lastMessage: alert, status: connectionStatus } = useWebSocket(token, onAuthError);
     // Alerts can arrive once per log during an incident, so limit stat refreshes
-    const stats = useDashboardStats(token, useThrottle(alert, 2000), onAuthError);
+    const statsRefreshKey = useThrottle(alert, 2000);
+    const stats = useDashboardStats(token, statsRefreshKey, onAuthError);
+    const logStats = useLogStats(token, CHART_MINUTES, statsRefreshKey, onAuthError);
     const [page, setPage] = useState(1);
     const [serviceInput, setServiceInput] = useState('');
     const [levelFilter, setLevelFilter] = useState('');
@@ -99,6 +105,8 @@ function DashboardPage({ token, onAuthError }) {
             <AlertBanner alert={alert} />
 
             <SummaryCards stats={stats} />
+
+            <LogsOverTimeChart {...logStats} minutes={CHART_MINUTES} />
 
             <div className={`${cardClasses} overflow-hidden`}>
                 <div className={`flex flex-col gap-2 border-b p-3 sm:flex-row sm:flex-wrap sm:items-center ${dividerClasses}`}>
