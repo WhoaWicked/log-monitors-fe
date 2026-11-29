@@ -196,11 +196,11 @@ function DashboardPage({ token, onAuthError }) {
                                 }}
                                 className={`grid gap-y-1.5 py-2.5 text-sm transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50 ${columnClasses} ${newRowIds.has(log.id) ? 'animate-row-in motion-reduce:animate-none' : ''}`}
                             >
-                                <span>
-                                    {/* Wide enough for "debug" so every badge matches; longer aliases can still grow */}
-                                    <LevelBadge level={log.level} className="min-w-17 justify-center" />
+                                {/* 22px fits the badge exactly and keeps the row height */}
+                                <span className="flex h-5.5 items-center">
+                                    <LevelBadge level={log.level} compact />
                                 </span>
-                                <span className="truncate font-medium text-zinc-700 dark:text-zinc-300">
+                                <span className="truncate uppercase text-xs font-medium text-slate-700 dark:text-slate-300">
                                     {log.service}
                                 </span>
                                 {/* Sits beside the service on mobile, moves to the last column from sm up */}
