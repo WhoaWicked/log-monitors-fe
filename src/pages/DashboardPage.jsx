@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getLogs } from "../api/logs";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { useDebounce } from "../hooks/useDebounce";
@@ -89,6 +89,13 @@ function DashboardPage({ token, onAuthError }) {
         handleLevelChange('');
     }
 
+    const tableRef = useRef(null);
+    const showLevelInTable = (level) => {
+        handleLevelChange(level);
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        tableRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+
     const isLoading = loadedQuery !== getQueryKey(page, debouncedService, levelFilter);
     const hasFilters = debouncedService.trim() !== '' || levelFilter !== '';
     const showSkeleton = isLoading && logs.length === 0;
@@ -104,11 +111,12 @@ function DashboardPage({ token, onAuthError }) {
 
             <AlertBanner alert={alert} />
 
-            <SummaryCards stats={stats} />
+            <SummaryCards stats={stats} levelFilter={levelFilter} onSelectLevel={showLevelInTable} />
 
             <LogsOverTimeChart {...logStats} range={chartRange} onRangeChange={setChartRange} />
 
-            <div className={`${cardClasses} overflow-hidden`}>
+            {/* scroll-mt leaves room for the sticky header when a summary card scrolls here */}
+            <div ref={tableRef} className={`${cardClasses} scroll-mt-20 overflow-hidden`}>
                 <div className={`flex flex-col gap-2 border-b p-3 sm:flex-row sm:flex-wrap sm:items-center ${dividerClasses}`}>
                     <div className="relative sm:w-72">
                         <svg
