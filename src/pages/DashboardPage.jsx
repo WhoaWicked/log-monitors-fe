@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { getLogs } from "../api/logs";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { useDebounce } from "../hooks/useDebounce";
+import { useThrottle } from "../hooks/useThrottle";
+import { useDashboardStats } from "../hooks/useDashboardStats";
 import AlertBanner from "../components/AlertBanner";
+import SummaryCards from "../components/SummaryCards";
 import EmptyState from "../components/EmptyState";
 import LevelBadge from "../components/LevelBadge";
 import PageHeader from "../components/PageHeader";
@@ -25,6 +28,8 @@ function DashboardPage({ token, onAuthError }) {
     const [total, setTotal] = useState(0);
     const [loadedQuery, setLoadedQuery] = useState(null);
     const alert = useWebSocket(token, onAuthError);
+    // Alerts can arrive once per log during an incident, so limit stat refreshes
+    const stats = useDashboardStats(token, useThrottle(alert, 2000), onAuthError);
     const [page, setPage] = useState(1);
     const [serviceInput, setServiceInput] = useState('');
     const [levelFilter, setLevelFilter] = useState('');
@@ -76,16 +81,11 @@ function DashboardPage({ token, onAuthError }) {
 
     return (
         <div className="space-y-6">
-            <PageHeader title="Dashboard" description="Recent logs and live alerts from your services.">
-                <dl className={`${cardClasses} min-w-32 px-4 py-2`}>
-                    <dt className="text-xs text-zinc-500 dark:text-zinc-400">Total logs</dt>
-                    <dd className="text-xl font-semibold tabular-nums">
-                        {loadedQuery === null ? <Skeleton className="my-1.5 w-12" /> : total}
-                    </dd>
-                </dl>
-            </PageHeader>
+            <PageHeader title="Dashboard" description="Recent logs and live alerts from your services." />
 
             <AlertBanner alert={alert} />
+
+            <SummaryCards stats={stats} />
 
             <div className={`${cardClasses} overflow-hidden`}>
                 <div className={`flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center ${dividerClasses}`}>
@@ -215,6 +215,7 @@ function DashboardPage({ token, onAuthError }) {
                 <div className={`flex items-center justify-between gap-3 border-t px-4 py-3 ${dividerClasses}`}>
                     <p className="text-sm text-zinc-500 tabular-nums dark:text-zinc-400">
                         Page {page} of {Math.max(1, Math.ceil(total / limit))}
+                        {loadedQuery !== null && ` · ${total} ${total === 1 ? 'result' : 'results'}`}
                     </p>
                     <div className="flex gap-2">
                         <button
