@@ -104,7 +104,7 @@ function DashboardPage({ token, onAuthError }) {
     return (
         <div className="space-y-6">
             <HeaderSlot>
-                <ConnectionStatus status={connectionStatus} />
+                <ConnectionStatus status={connectionStatus} message={alert} />
             </HeaderSlot>
 
             <PageHeader title="Dashboard" description="Recent logs and live alerts from your services." />

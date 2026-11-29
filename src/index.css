@@ -22,18 +22,16 @@
   /* Two soft flashes, starting once the banner has slid into place */
   --animate-banner-flash: banner-flash 500ms ease-in-out 300ms 2;
   --animate-row-in: row-in 1.5s ease-out;
-  --animate-live-pulse: live-pulse 2s ease-out infinite;
+  --animate-live-flash: live-flash 600ms ease-out;
 
-  /* A soft halo around the Live dot: grows and fades, then rests briefly */
-  @keyframes live-pulse {
-    0% {
-      opacity: 0.5;
-      transform: scale(1);
-    }
-    70%,
+  /* One brief glow on the Live pill when a WebSocket message arrives */
+  @keyframes live-flash {
+    0%,
     100% {
       opacity: 0;
-      transform: scale(2.25);
+    }
+    25% {
+      opacity: 1;
     }
   }
 
