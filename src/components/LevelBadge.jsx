@@ -6,7 +6,7 @@ function LevelBadge({ level, compact = false }) {
   const look = compact ? `w-18 justify-center gap-1 border ${tag}` : `gap-1.5 ring-1 ring-inset ${badge}`;
 
   return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium uppercase ${look}`}>
+    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${look}`}>
       <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
       {level}
     </span>
