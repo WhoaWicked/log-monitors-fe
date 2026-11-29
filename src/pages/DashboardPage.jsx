@@ -4,7 +4,9 @@ import { useWebSocket } from "../hooks/useWebSocket";
 import { useDebounce } from "../hooks/useDebounce";
 import { useThrottle } from "../hooks/useThrottle";
 import { useDashboardStats } from "../hooks/useDashboardStats";
+import { useNow } from "../hooks/useNow";
 import AlertBanner from "../components/AlertBanner";
+import RelativeTime from "../components/RelativeTime";
 import SummaryCards from "../components/SummaryCards";
 import EmptyState from "../components/EmptyState";
 import LevelBadge from "../components/LevelBadge";
@@ -15,7 +17,7 @@ import { cardClasses, inputClasses, secondaryButtonClasses } from "../lib/ui";
 
 // Shared by the column header, skeleton rows and log rows so they stay aligned
 const columnClasses =
-    "grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 px-4 sm:grid-cols-[5.5rem_10rem_minmax(0,1fr)]"
+    "grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 sm:grid-cols-[5.5rem_10rem_minmax(0,1fr)_5rem]"
 
 const dividerClasses = "border-zinc-200 dark:border-zinc-800"
 
@@ -34,6 +36,7 @@ function DashboardPage({ token, onAuthError }) {
     const [serviceInput, setServiceInput] = useState('');
     const [levelFilter, setLevelFilter] = useState('');
     const debouncedService = useDebounce(serviceInput, 300);
+    const now = useNow(15000);
     const limit = 20;
     useEffect(() => {
         let cancelled = false;
@@ -155,6 +158,7 @@ function DashboardPage({ token, onAuthError }) {
                         <span>Level</span>
                         <span>Service</span>
                         <span>Message</span>
+                        <span className="text-right">Time</span>
                     </div>
                 )}
 
@@ -164,7 +168,8 @@ function DashboardPage({ token, onAuthError }) {
                             <div key={index} className={`grid gap-y-2 py-3 ${columnClasses}`}>
                                 <Skeleton className="w-14" />
                                 <Skeleton className="w-24" />
-                                <Skeleton className="col-span-2 w-3/4 sm:col-span-1" />
+                                <Skeleton className="w-12 justify-self-end sm:order-last" />
+                                <Skeleton className="col-span-3 w-3/4 sm:col-span-1" />
                             </div>
                         ))}
                     </div>
@@ -201,9 +206,15 @@ function DashboardPage({ token, onAuthError }) {
                                 <span className="truncate font-medium text-zinc-700 dark:text-zinc-300">
                                     {log.service}
                                 </span>
+                                {/* Sits beside the service on mobile, moves to the last column from sm up */}
+                                <RelativeTime
+                                    timestamp={log.timestamp}
+                                    now={now}
+                                    className="text-right text-xs whitespace-nowrap text-zinc-500 tabular-nums sm:order-last dark:text-zinc-400"
+                                />
                                 <span
                                     title={log.message}
-                                    className="col-span-2 font-mono text-[13px] wrap-break-word text-zinc-600 sm:col-span-1 sm:truncate dark:text-zinc-400"
+                                    className="col-span-3 font-mono text-[13px] wrap-break-word text-zinc-600 sm:col-span-1 sm:truncate dark:text-zinc-400"
                                 >
                                     {log.message}
                                 </span>
