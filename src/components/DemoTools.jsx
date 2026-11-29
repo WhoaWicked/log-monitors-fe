@@ -5,17 +5,21 @@ import {
   DEMO_LEVELS,
   DEMO_SERVICES,
   MAX_TEST_LOGS,
-  RANDOM_MIX_SIZE,
+  RANDOM_MIX_SIZES,
   buildRandomMix,
   buildTestLogs,
 } from '../lib/demoLogs';
-import { focusRing, inputClasses, secondaryButtonClasses } from '../lib/ui';
+import { focusRing, inputClasses } from '../lib/ui';
 
 // The backend answers 202 before its workers have saved a log, so wait before reading it back
 const INGEST_DELAY_MS = 500;
 const COUNTS = Array.from({ length: MAX_TEST_LOGS }, (_, index) => index + 1);
 const fieldLabelClasses = 'block space-y-1 text-xs font-medium text-zinc-500 dark:text-zinc-400';
 const selectClasses = `${inputClasses} cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`;
+// As tall as the selects. `enabled:` keeps hover and press effects off while sending.
+const buttonClasses = `inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors duration-150 enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
+const primaryButtonClasses = `${buttonClasses} border-brand-600 bg-brand-600 text-white enabled:hover:border-brand-700 enabled:hover:bg-brand-700`;
+const secondaryButtonClasses = `${buttonClasses} border-brand-600 bg-white text-brand-600 enabled:hover:bg-brand-50 dark:border-brand-400 dark:bg-zinc-950 dark:text-brand-300 dark:enabled:hover:bg-brand-500/15`;
 
 const countLogs = (count) => `${count} ${count === 1 ? 'log' : 'logs'}`;
 
@@ -39,6 +43,7 @@ function DemoTools({ token, onAuthError, onSent }) {
   const [service, setService] = useState('payment-service');
   const [level, setLevel] = useState('error');
   const [count, setCount] = useState(5);
+  const [randomCount, setRandomCount] = useState(RANDOM_MIX_SIZES[0]);
   // null while idle, otherwise which button is sending and how far it has got
   const [progress, setProgress] = useState(null);
   const [result, setResult] = useState('');
@@ -122,9 +127,15 @@ function DemoTools({ token, onAuthError, onSent }) {
       </summary>
 
       <div className="space-y-3 border-t border-dashed border-zinc-300 px-4 py-3 dark:border-zinc-700">
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Writes test logs to the connected backend, then refreshes the dashboard.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+          <p className="text-zinc-500 dark:text-zinc-400">
+            Writes test logs to the connected backend, then refreshes the dashboard.
+          </p>
+          {/* Up here, where long messages cannot push the controls onto another line */}
+          <p role="status" className="font-medium text-zinc-700 tabular-nums dark:text-zinc-200">
+            {isSending ? `Sending ${progress.current} of ${progress.total}…` : result}
+          </p>
+        </div>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
           <div role="group" aria-label="Custom test logs" className="flex flex-wrap items-end gap-3">
             <Field
@@ -148,25 +159,34 @@ function DemoTools({ token, onAuthError, onSent }) {
               type="button"
               onClick={() => send('test', buildTestLogs({ service, level, count }))}
               disabled={isSending}
-              className={`${secondaryButtonClasses} h-9`}
+              className={primaryButtonClasses}
             >
               {buttonContent('test', 'Send test logs')}
             </button>
           </div>
-          {/* Set apart by a divider because this button ignores the choices above */}
-          <div className="flex items-end border-t border-zinc-200 pt-3 lg:self-stretch lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3 dark:border-zinc-700">
+          {/* Set apart by a divider because these ignore the choices on the other side */}
+          <div
+            role="group"
+            aria-label="Random mix"
+            className="flex flex-wrap items-end gap-3 border-t border-zinc-200 pt-3 lg:self-stretch lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3 dark:border-zinc-700"
+          >
+            <Field
+              label="Random count"
+              value={randomCount}
+              options={RANDOM_MIX_SIZES}
+              onChange={(value) => setRandomCount(Number(value))}
+              disabled={isSending}
+              className="w-28"
+            />
             <button
               type="button"
-              onClick={() => send('mix', buildRandomMix())}
+              onClick={() => send('mix', buildRandomMix({ count: randomCount }))}
               disabled={isSending}
-              className={`${secondaryButtonClasses} h-9`}
+              className={secondaryButtonClasses}
             >
-              {buttonContent('mix', `Random mix (${RANDOM_MIX_SIZE} logs)`)}
+              {buttonContent('mix', `Random mix`)}
             </button>
           </div>
-          <p role="status" className="flex items-center text-sm text-zinc-600 tabular-nums lg:h-9 dark:text-zinc-300">
-            {isSending ? `Sending ${progress.current} of ${progress.total}…` : result}
-          </p>
         </div>
       </div>
     </details>

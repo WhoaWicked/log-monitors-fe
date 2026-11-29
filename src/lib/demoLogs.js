@@ -1,7 +1,8 @@
 export const DEMO_SERVICES = ['auth-service', 'payment-service', 'order-service'];
 export const DEMO_LEVELS = ['info', 'warn', 'error', 'debug'];
 export const MAX_TEST_LOGS = 10;
-export const RANDOM_MIX_SIZE = 20;
+// The first size is the default
+export const RANDOM_MIX_SIZES = [20, 50, 100, 200];
 const RANDOM_MIX_WINDOW_MS = 30 * 60 * 1000;
 
 const MESSAGES = {
@@ -27,10 +28,10 @@ export function buildTestLogs({ service, level, count, now = Date.now() }) {
   return Array.from({ length: size }, (_, index) => demoLog(service, level, now, index));
 }
 
-// Random services and levels, spread over the last 30 minutes
-export function buildRandomMix({ now = Date.now(), random = Math.random } = {}) {
+// `count` logs with random services and levels, spread over the last 30 minutes
+export function buildRandomMix({ count = RANDOM_MIX_SIZES[0], now = Date.now(), random = Math.random } = {}) {
   const pick = (list) => list[Math.floor(random() * list.length)];
-  return Array.from({ length: RANDOM_MIX_SIZE }, (_, index) =>
+  return Array.from({ length: count }, (_, index) =>
     demoLog(pick(DEMO_SERVICES), pick(DEMO_LEVELS), now - random() * RANDOM_MIX_WINDOW_MS, index),
   );
 }

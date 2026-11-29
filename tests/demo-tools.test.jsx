@@ -117,6 +117,60 @@ describe('DemoTools', () => {
     })
 })
 
+describe('DemoTools random count', () => {
+    beforeEach(() => {
+        globalThis.fetch = vi.fn().mockImplementation(async () => accepted())
+    })
+
+    afterEach(cleanup)
+
+    const choose = (name, value) => fireEvent.change(field(name), { target: { value } })
+
+    it('offers 20, 50, 100 and 200, starting at 20', () => {
+        render(<DemoTools token="token" />)
+        expect(field('Random count').value).toBe('20')
+        expect([...field('Random count').options].map((option) => option.value)).toEqual(['20', '50', '100', '200'])
+    })
+
+    it.each(['50', '100', '200'])('sends %s random logs and names that number on the button', async (size) => {
+        const onSent = vi.fn()
+        render(<DemoTools token="token" onSent={onSent} />)
+        choose('Random count', size)
+
+        fireEvent.click(button(`Random mix (${size} logs)`))
+        await waitFor(() => expect(status()).toBe(`Sent ${size} logs`), { timeout: 10000 })
+
+        expect(globalThis.fetch).toHaveBeenCalledTimes(Number(size))
+        await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1))
+    })
+
+    it('keeps the two counts independent', async () => {
+        render(<DemoTools token="token" />)
+        choose('Count', '2')
+        choose('Random count', '50')
+        expect([field('Count').value, field('Random count').value]).toEqual(['2', '50'])
+
+        fireEvent.click(button('Send test logs'))
+        await waitFor(() => expect(status()).toBe('Sent 2 logs'))
+
+        fireEvent.click(button('Random mix (50 logs)'))
+        await waitFor(() => expect(status()).toBe('Sent 50 logs'), { timeout: 5000 })
+        expect(globalThis.fetch).toHaveBeenCalledTimes(52)
+    })
+
+    it('disables every button and select while sending', async () => {
+        globalThis.fetch = vi.fn().mockImplementation(() => new Promise(() => {}))
+        const { container } = render(<DemoTools token="token" />)
+
+        fireEvent.click(button('Send test logs'))
+        await waitFor(() => expect(status()).toBe('Sending 1 of 5…'))
+
+        const controls = [...container.querySelectorAll('button, select')]
+        expect(controls).toHaveLength(6)
+        expect(controls.every((control) => control.disabled)).toBe(true)
+    })
+})
+
 describe('DemoTools refresh request', () => {
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
